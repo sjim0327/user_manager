@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>用户管理系统 - 本地版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #eee;
+        }
+        .form-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button:hover {
+            opacity: 0.85;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-warning {
+            background: #ffc107;
+            color: #333;
+        }
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .search-box {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .stats {
+            background: #e8f4f8;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #007bff;
+            margin-bottom: 16px;
+        }
+        .user-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .user-item {
+            background: #fafafa;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+        .user-item:hover {
+            background: #f0f0f0;
+        }
+        .user-info {
+            flex: 1;
+        }
+        .user-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 16px;
+        }
+        .user-email {
+            color: #666;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+        .user-id {
+            color: #999;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+        .user-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .user-actions button {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .backup-section {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .file-input {
+            display: none;
+        }
+        @media (max-width: 600px) {
+            .user-item {
+                flex-direction: column;
+                gap: 12px;
+            }
+            .user-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+            .form-group button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <h1>📋 用户管理系统</h1>
+        <div class="subtitle">数据保存在浏览器本地 · 无需网络 · 可导出备份</div>
+
+        <!-- 统计信息 -->
+        <div class="stats" id="stats">📊 加载中...</div>
+
+        <!-- 添加用户表单 -->
+        <div class="form-group">
+            <input type="text" id="userName" placeholder="用户名" autocomplete="off">
+            <input type="email" id="userEmail" placeholder="邮箱" autocomplete="off">
+            <button class="btn-primary" onclick="addUser()">➕ 添加用户</button>
+        </div>
+
+        <!-- 工具栏 -->
+        <div class="toolbar">
+            <input type="text" id="searchInput" class="search-box" placeholder="🔍 搜索用户名或邮箱..." oninput="searchUsers()">
+            <button class="btn-secondary" onclick="loadUsers()">🔄 刷新</button>
+            <button class="btn-warning" onclick="exportData()">💾 导出备份</button>
+            <label class="btn-success" style="display: inline-block; cursor: pointer;">
+                📂 导入恢复
+                <input type="file" id="importFile" class="file-input" accept=".json" onchange="importData(this)">
+            </label>
+            <button class="btn-danger" onclick="clearAll()">🗑️ 清空所有</button>
+        </div>
+
+        <!-- 用户列表 -->
+        <div id="userList" class="user-list">加载中...</div>
+
+        <!-- 备份说明 -->
+        <div class="backup-section">
+            <small style="color:#999; flex:1;">
+                💡 提示：数据存储在浏览器中，清除缓存会丢失。<br>
+                建议点击「导出备份」保存到电脑，需要时「导入恢复」。
+            </small>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 存储键名
+    const STORAGE_KEY = 'user_manager_data';
+    
+    // 当前编辑中的用户ID（用于编辑功能）
+    let editingId = null;
+
+    // 初始化
+    function init() {
+        if (!localStorage.getItem(STORAGE_KEY)) {
+            // 默认示例数据
+            const defaultUsers = [
+                { id: 1, username: '张三', email: 'zhang@example.com', createdAt: new Date().toISOString() },
+                { id: 2, username: '李四', email: 'li@example.com', createdAt: new Date().toISOString() }
+            ];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultUsers));
+        }
+        loadUsers();
+    }
+
+    // 获取所有用户
+    function getUsers() {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return JSON.parse(data) || [];
+    }
+
+    // 保存用户
+    function saveUsers(users) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+    }
+
+    // 加载并显示用户（支持搜索）
+    function loadUsers() {
+        let users = getUsers();
+        const searchTerm = document.getElementById('searchInput')?.value.toLowerCase() || '';
+        
+        // 过滤
+        if (searchTerm) {
+            users = users.filter(user => 
+                user.username.toLowerCase().includes(searchTerm) || 
+                user.email.toLowerCase().includes(searchTerm)
+            );
+        }
+        
+        // 按ID倒序（最新的在上）
+        users.sort((a, b) => b.id - a.id);
+        
+        // 更新统计
+        const total = getUsers().length;
+        const filtered = users.length;
+        const statsDiv = document.getElementById('stats');
+        if (searchTerm) {
+            statsDiv.innerHTML = `🔍 找到 ${filtered} 条结果（共 ${total} 条记录）`;
+        } else {
+            statsDiv.innerHTML = `📊 共 ${total} 条用户记录`;
+        }
+        
+        // 渲染列表
+        const listDiv = document.getElementById('userList');
+        if (users.length === 0) {
+            listDiv.innerHTML = '<div class="empty-state">📭 暂无用户，请添加</div>';
+            return;
+        }
+        
+        listDiv.innerHTML = users.map(user => `
+            <div class="user-item" data-id="${user.id}">
+                <div class="user-info">
+                    <div class="user-name">${escapeHtml(user.username)}</div>
+                    <div class="user-email">📧 ${escapeHtml(user.email)}</div>
+                    <div class="user-id">🆔 ID: ${user.id}</div>
+                </div>
+                <div class="user-actions">
+                    <button class="btn-warning" style="background:#ffc107; color:#333;" onclick="showEditForm(${user.id})">✏️ 编辑</button>
+                    <button class="btn-danger" onclick="deleteUser(${user.id})">🗑️ 删除</button>
+                </div>
+            </div>
+        `).join('');
+        
+        // 恢复添加按钮状态（如果之前是编辑模式）
+        resetAddForm();
+    }
+    
+    // 显示编辑表单
+    window.showEditForm = function(id) {
+        const users = getUsers();
+        const user = users.find(u => u.id === id);
+        if (!user) return;
+        
+        editingId = id;
+        document.getElementById('userName').value = user.username;
+        document.getElementById('userEmail').value = user.email;
+        
+        const addBtn = document.querySelector('.form-group .btn-primary');
+        addBtn.textContent = '✏️ 保存修改';
+        addBtn.style.background = '#ffc107';
+        addBtn.style.color = '#333';
+        
+        // 滚动到顶部
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    
+    // 重置添加表单
+    function resetAddForm() {
+        editingId = null;
+        const addBtn = document.querySelector('.form-group .btn-primary');
+        addBtn.textContent = '➕ 添加用户';
+        addBtn.style.background = '#007bff';
+        addBtn.style.color = 'white';
+    }
+    
+    // 添加或更新用户
+    window.addUser = function() {
+        const username = document.getElementById('userName').value.trim();
+        const email = document.getElementById('userEmail').value.trim();
+        
+        if (!username) {
+            alert('请填写用户名');
+            return;
+        }
+        if (!email) {
+            alert('请填写邮箱');
+            return;
+        }
+        if (!email.includes('@')) {
+            alert('请输入有效的邮箱地址');
+            return;
+        }
+        
+        let users = getUsers();
+        
+        if (editingId !== null) {
+            // 编辑模式
+            const index = users.findIndex(u => u.id === editingId);
+            if (index !== -1) {
+                users[index].username = username;
+                users[index].email = email;
+                saveUsers(users);
+                alert('✅ 修改成功');
+            }
+            resetAddForm();
+        } else {
+            // 添加模式
+            const maxId = users.length > 0 ? Math.max(...users.map(u => u.id)) : 0;
+            const newUser = {
+                id: maxId + 1,
+                username: username,
+                email: email,
+                createdAt: new Date().toISOString()
+            };
+            users.push(newUser);
+            saveUsers(users);
+            alert('✅ 添加成功');
+        }
+        
+        document.getElementById('userName').value = '';
+        document.getElementById('userEmail').value = '';
+        loadUsers();
+    };
+    
+    // 删除用户
+    window.deleteUser = function(id) {
+        if (!confirm('确定要删除这个用户吗？')) return;
+        let users = getUsers();
+        users = users.filter(u => u.id !== id);
+        saveUsers(users);
+        alert('✅ 删除成功');
+        loadUsers();
+    };
+    
+    // 搜索
+    window.searchUsers = function() {
+        loadUsers();
+    };
+    
+    // 清空所有
+    window.clearAll = function() {
+        if (!confirm('⚠️ 确定要清空所有用户吗？此操作不可恢复！')) return;
+        if (!confirm('再次确认：真的要清空所有数据吗？')) return;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+        loadUsers();
+        alert('✅ 已清空所有数据');
+    };
+    
+    // 导出数据
+    window.exportData = function() {
+        const users = getUsers();
+        const dataStr = JSON.stringify(users, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `user_backup_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        alert('✅ 导出成功，文件已保存到下载文件夹');
+    };
+    
+    // 导入数据
+    window.importData = function(input) {
+        const file = input.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const importedUsers = JSON.parse(e.target.result);
+                if (!Array.isArray(importedUsers)) throw new Error('格式错误');
+                
+                // 验证数据格式
+                let validCount = 0;
+                for (const user of importedUsers) {
+                    if (user.username && user.email) {
+                        validCount++;
+                    }
+                }
+                
+                if (validCount === 0) {
+                    alert('❌ 文件格式无效，请确保是用户管理系统导出的 JSON 文件');
+                    return;
+                }
+                
+                if (confirm(`确认导入 ${importedUsers.length} 条用户数据？\n当前数据将被覆盖！`)) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(importedUsers));
+                    loadUsers();
+                    alert(`✅ 导入成功，共 ${importedUsers.length} 条记录`);
+                }
+            } catch (err) {
+                alert('❌ 解析文件失败，请选择正确的备份文件');
+            }
+        };
+        reader.readAsText(file);
+        input.value = '';
+    };
+    
+    // 防XSS
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // 回车键添加
+    document.addEventListener('DOMContentLoaded', function() {
+        init();
+        document.getElementById('userEmail').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') addUser();
+        });
+    });
+</script>
+</body>
+</html>
